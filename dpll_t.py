@@ -6,59 +6,53 @@ class EUFTheory:
     def __init__(self, atom_map):
         self.atom_map = atom_map
         self.tb = TermBuilder()
-        self.assumptions = []
-
-    def push(self):
-        self.tb.push()
-        self.assumptions.append(None)
-
-    def pop(self):
-        self.tb.pop()
-        while self.assumptions and self.assumptions[-1] is not None:
-            self.assumptions.pop()
-        if self.assumptions:
-            self.assumptions.pop()
+        self.asserted_literals = []
+        self.disequalities = []
 
     def assert_literal(self, lit):
         vid = abs(lit)
         if vid not in self.atom_map:
-            return True
+            return
+
+        self.asserted_literals.append(lit)
+
         t1, t2 = self.atom_map.atom(vid)
         n1 = self.tb.resolve(t1)
         n2 = self.tb.resolve(t2)
 
         if lit > 0:
-            self.tb.union(n1.id, n2.id, frozenset([lit]))
-            self.tb.propagate_congruence()
-            self.assumptions.append(lit)
+            self.tb.union(n1.id, n2.id)
         else:
-            self.assumptions.append(lit)
-        return True
+            self.disequalities.append((t1, t2))
 
     def check(self):
-        diseqs = []
-        for lit in self.assumptions:
-            if lit is not None and lit < 0:
-                vid = abs(lit)
-                t1, t2 = self.atom_map.atom(vid)
-                diseqs.append((t1, t2, lit))
-        return self.tb.check_disequalities(diseqs)
+        self.tb.propagate_congruence()
+
+        for t1, t2 in self.disequalities:
+            n1 = self.tb.resolve(t1)
+            n2 = self.tb.resolve(t2)
+            if self.tb.dsu.find(n1.id) == self.tb.dsu.find(n2.id):
+                return False, list(self.asserted_literals)
+
+        return True, None
 
 
 class DPLLT:
     def __init__(self, atom_map):
         self.atom_map = atom_map
 
-    def solve(self, clauses):
+    def solve(self, clauses, num_vars=None):
         solver = Glucose3()
-        for c in clauses:
-            solver.add_clause(c)
+        if num_vars is not None:
+            solver.nvars = num_vars
+        for clause in clauses:
+            solver.add_clause(clause)
 
         while True:
             if not solver.solve():
                 return False, None
-            model = solver.get_model()
 
+            model = solver.get_model()
             theory_lits = [lit for lit in model if abs(lit) in self.atom_map]
 
             theory = EUFTheory(self.atom_map)

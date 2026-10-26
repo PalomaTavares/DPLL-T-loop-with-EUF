@@ -28,38 +28,6 @@ class TermBuilder:
 
         self._trail = []
 
-    def push(self):
-        self._trail.append(("builder", self.dsu.mark()))
-
-    def pop(self):
-        kind, dsu_mark = self._trail.pop()
-        assert kind is _PUSH_MARK, "pop() sem push() correspondente"
-        while self._trail and self._trail[-1][0] is not _PUSH_MARK:
-            op, *args = self._trail.pop()
-            if op == "node":
-                nid = args[0]
-                self.nodes[nid] = None
-                for k in [k for k, v in self.table.items() if v.id == nid]:
-                    del self.table[k]
-                for s in self.signature.values():
-                    s.discard(nid)
-                for s in self.use_list.values():
-                    s.discard(nid)
-            elif op == "table":
-                key, old = args
-                if old is None:
-                    self.table.pop(key, None)
-                else:
-                    self.table[key] = old
-            elif op == "sig":
-                sig, nid = args
-                self.signature[sig].discard(nid)
-            elif op == "use":
-                ch, nid = args
-                self.use_list[ch].discard(nid)
-        self.dsu.undo(dsu_mark)
-
-
     def _new_id(self):
         nid = len(self.nodes)
         self.nodes.append(None)
@@ -83,7 +51,7 @@ class TermBuilder:
         self.use_list.pop(source_root, None)
         self.dsu.unionSets(target_root, source_root)
         return self.dsu.find(target_root)
-
+    
     def resolve(self, term):
         symbol, raw_children = term
 
