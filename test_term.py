@@ -1,3 +1,6 @@
+import pytest
+
+from datatype_term import DatatypeTermBuilder
 from term import TermBuilder
 
 
@@ -50,19 +53,32 @@ def test_congruence_closure_for_equal_pairs_on_binary_functions():
     assert builder.dsu.find(fac.id) == builder.dsu.find(fbd.id)
 
 
-def test_use_list_merge_preserves_parents_for_singleton_root_regression():
+@pytest.mark.parametrize("swap", [False, True])
+def test_use_list_merge_preserves_parents_for_singleton_root_regression(swap):
     builder = TermBuilder()
 
     a = builder.resolve(make_term("a"))
     b = builder.resolve(make_term("g", make_term("a")))
-    c = builder.resolve(make_term("g", make_term("a")))
+    c = builder.resolve(make_term("h", make_term("a")))
 
     assert builder.use_list[a.id] == {b.id, c.id}
 
-    builder.union(a.id, b.id)
+    if swap:
+        builder.union(b.id, a.id)
+    else:
+        builder.union(a.id, b.id)
     builder.propagate_congruence()
 
     root = builder.dsu.find(a.id)
     assert root == builder.dsu.find(b.id)
     assert b.id in builder.use_list[root]
     assert c.id in builder.use_list[root]
+
+
+def test_datatype_builder_keeps_non_constructor_symbols_outside_congruence():
+    builder = DatatypeTermBuilder({"cons"})
+
+    builder.union(builder.resolve(("f", (("a", ()),))).id, builder.resolve(("f", (("b", ()),))).id)
+    builder.propagate_congruence()
+
+    assert builder.check_disequalities([(("a", ()), ("b", ()))]) is True
