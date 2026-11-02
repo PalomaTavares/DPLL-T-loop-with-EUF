@@ -1,0 +1,14 @@
+python validate_datatypes_cvc5.py --n 2000 --seed 1
+== casos escritos a mao ==
+[OK] clash_direto       mine=unsat cvc5=unsat
+[OK] ciclo              mine=unsat cvc5=unsat
+[OK] ciclo_dois         mine=unsat cvc5=unsat
+[OK] clash_via_inj      mine=unsat cvc5=unsat
+[OK] mesmo_construtor   mine=sat   cvc5=sat
+[OK] inj_vs_diseq       mine=unsat cvc5=unsat
+[OK] f_nao_injetiva     mine=sat   cvc5=sat
+[OK] congruencia        mine=unsat cvc5=unsat
+[OK] f_nao_construtor   mine=sat   cvc5=sat
+== 2000 formulas aleatorias (seed=1) ==
+cvc5 disse sat=887 unsat=1113 (precisam ser ambos > 0)
+RESULTADO: tudo de acordo

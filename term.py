@@ -47,10 +47,14 @@ class TermBuilder:
         if target_root == source_root:
             return target_root
 
-        self.use_list[target_root].update(self.use_list.get(source_root, set()))
-        self.use_list.pop(source_root, None)
         self.dsu.unionSets(target_root, source_root)
-        return self.dsu.find(target_root)
+        new_root = self.dsu.find(target_root)
+
+        loser = source_root if new_root == target_root else target_root
+        if loser in self.use_list:
+            self.use_list.setdefault(new_root, set()).update(self.use_list.pop(loser))
+
+        return new_root
     
     def resolve(self, term):
         symbol, raw_children = term
