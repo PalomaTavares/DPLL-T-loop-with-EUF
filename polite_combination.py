@@ -64,14 +64,18 @@ class PoliteCombination:
         self,
         phi1,
         phi2,
-        wit_phi2,
+        V_general,
+        V_restricted,
         mode,
         euf_solver,
         adt_solver
     ):
-        V_general, V_restricted = self.get_variable_sets(
-            phi1, wit_phi2
-        )
+        
+        if not V_general:
+            raise ValueError(
+                "phi2 must contain at least one elem variable. "
+                "The identity witness requires an existing elem variable."
+            )
 
         if mode == "general":
             V = V_general
