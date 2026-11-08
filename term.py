@@ -124,20 +124,6 @@ class TermBuilder:
 
         self._rebuild_table()
 
-    def _congruence_reason(self, p, q):
-        reason = frozenset()
-        for cp_child, cq_child in zip(p.children, q.children):
-            reason |= self.explain(cp_child.id, cq_child.id)
-        return reason
-
-    def explain(self, u_id, v_id):
-        canon_u = self.dsu.find(u_id)
-        canon_v = self.dsu.find(v_id)
-        if canon_u == canon_v:
-            return self.dsu.explanation.get(canon_u, frozenset())
-        return frozenset()
-
-
     def check_disequalities(self, disequalities):
         for t1, t2 in disequalities:
             n1 = self.resolve(t1)
