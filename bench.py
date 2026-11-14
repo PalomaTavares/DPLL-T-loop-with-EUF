@@ -1,24 +1,6 @@
-"""
-Instancias sinteticas ja PURIFICADAS (inspiradas no Exemplo 9 do JAR 2023) +
-oraculo cvc5 para a combinacao EUF + listas (sort elem compartilhado, sort list so dos datatypes).
-
-Formato de uma instancia (dict):
-  phi1:      lista de (t1, t2, positivo)   -- literais EUF (so sort elem)
-  phi2:      lista de (t1, t2, positivo)   -- literais de datatypes (cons/nil)
-  var_sorts: {"x": "elem", "m": "list", ...}   -- SO variaveis
-Termo = (simbolo, (filhos...)); ex.: ("cons", (("x", ()), ("nil", ())))
-Assinatura fixa: f: elem->elem ; cons: elem x list -> list ; nil: list
-
-Familia (parametros: n_nonshared = quantas variaveis y_i so aparecem em phi2):
-  phi2:  m = cons(x, nil)  ,  m = cons(w, nil)       (injetividade forca x = w)
-         a_i = cons(y_i, a_{i+1})  (i = 1..n, a_{n+1} = nil)      <- enchimento nao compartilhado
-  phi1:  UNSAT:  f(x) != f(w)   (so e' insatisfativel porque os datatypes forcam x = w)
-         SAT:    f(x) != f(z)   (z e' livre)
-  Compartilhadas (aparecem nos dois lados): UNSAT -> {x, w} ; SAT -> {x}
-  V geral (Teorema 3)    = variaveis elem de wit(phi2) = phi2 (inclui todos os y_i)
-  V restrito (Cor. 2)    = V geral INTERSECAO variaveis elem de phi1
-"""
 import cvc5
+
+from polite_combination import elem_vars, literal_vars, term_vars, vsets
 
 
 def v(n):             return (n, ())
@@ -28,14 +10,6 @@ NIL = ("nil", ())
 
 
 def make_instance(n_nonshared, unsat=True, k_shared=1):
-    """k_shared = numero de GRUPOS compartilhados. Cada grupo j forca x_j = w_j via injetividade
-    (m_j = cons(x_j,nil) = cons(w_j,nil)) e aparece em phi1, logo x_j e w_j sao compartilhadas.
-      grupo 1:  UNSAT -> phi1 tem f(x) != f(w)   (conflito com x = w)
-                SAT   -> phi1 tem f(x) != f(z)   (z livre, so em phi1)
-      grupos j>=2: phi1 tem f(x_j) = f(w_j)  (consistente; so serve para tornar x_j, w_j compartilhadas)
-    k_shared=1 reproduz exatamente a familia anterior.
-    Compartilhadas: UNSAT -> 2k variaveis ; SAT -> 2k - 1 (z nao esta em phi2).
-    """
     var_sorts = {"x": "elem", "w": "elem", "m": "list"}
     phi2 = [(v("m"), cons(v("x"), NIL), True),
             (v("m"), cons(v("w"), NIL), True)]
@@ -57,13 +31,6 @@ def make_instance(n_nonshared, unsat=True, k_shared=1):
         nxt = v(f"a{i+1}") if i < n_nonshared else NIL
         phi2.append((v(f"a{i}"), cons(v(f"y{i}"), nxt), True))
     return {"phi1": phi1, "phi2": phi2, "var_sorts": var_sorts}
-
-
-def vsets(inst):
-    """(V_geral, V_restrito) segundo o Teorema 3 e o Corolario 2, com wit(phi2) = phi2."""
-    Vg = elem_vars(inst["phi2"], inst["var_sorts"])
-    Vr = Vg & elem_vars(inst["phi1"], inst["var_sorts"])
-    return Vg, Vr
 
 
 def _smt(t):
@@ -100,23 +67,6 @@ def cvc5_sat(inst):
         if o: res = o.strip()
     assert res in ("sat", "unsat"), res
     return res == "sat"
-
-
-def term_vars(t, out):
-    s, ch = t
-    if not ch and s != "nil": out.add(s)
-    for c in ch: term_vars(c, out)
-
-
-def literal_vars(lits):
-    out = set()
-    for a, b, _ in lits:
-        term_vars(a, out); term_vars(b, out)
-    return out
-
-
-def elem_vars(lits, var_sorts):
-    return {x for x in literal_vars(lits) if var_sorts[x] == "elem"}
 
 
 def bell(n):

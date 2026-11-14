@@ -2,7 +2,7 @@ from purification import Purification
 from term import TermBuilder
 from datatype_term import DatatypeTermBuilder
 from polite_combination import PoliteCombination
-from bench import vsets
+from polite_combination import vsets
 
 
 def euf_solver(phi1, delta):
@@ -110,14 +110,13 @@ def adt_solver(phi2, delta):
 
     return True
 
-def solve(literals, var_sorts, mode):
+def solve(literals, var_sorts, mode,stats=None):
     purification = Purification()
-
     purified = purification.purify(literals, var_sorts)
 
-    return run_instance(purified, mode)
+    return run_instance(purified, mode, stats=stats)
 
-def run_instance(inst, mode):
+def run_instance(inst, mode, stats=None):
     Vg, Vr = vsets(inst)
 
     solver = PoliteCombination()
@@ -129,5 +128,47 @@ def run_instance(inst, mode):
         Vr,
         mode,
         euf_solver,
-        adt_solver
+        adt_solver,
+        stats=stats,
     )
+
+
+def make_combined(var_sorts, mode, stats):
+    if mode not in ("general", "restricted"):
+        raise ValueError("Mode must be 'general' or 'restricted'")
+
+    stats.setdefault("arrangements_tested", 0)
+    stats.setdefault("euf_calls", 0)
+    stats.setdefault("adt_calls", 0)
+
+    class CombinedTheory:
+        def __init__(self, atom_map):
+            self.atom_map = atom_map
+            self.asserted_literals = []
+            self.asserted_atom_literals = []
+
+        def assert_literal(self, lit):
+            vid = abs(lit)
+
+            if vid not in self.atom_map:
+                return
+
+            t1, t2 = self.atom_map.atoms(vid)
+
+            self.asserted_literals.append((t1, t2, lit > 0))
+            self.asserted_atom_literals.append(lit)
+
+        def check(self):
+            result = solve(
+                self.asserted_literals,
+                var_sorts,
+                mode,
+                stats=stats,
+            )
+
+            if result["result"] == "SAT":
+                return True, None
+
+            return False, list(self.asserted_atom_literals)
+
+    return CombinedTheory

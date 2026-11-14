@@ -8,6 +8,7 @@ import subprocess, sys
  
 STEPS = [
     ("unit tests",                      [sys.executable, "-m", "pytest", "-q"]),
+    ("purification checks",             [sys.executable, "-m", "pytest", "-q", "test_purification.py"]),
     ("EUF examples vs cvc5",            [sys.executable, "validate_against_cvc5.py"]),
     ("datatypes vs cvc5 (random)",      [sys.executable, "validate_datatypes_cvc5.py"]),
     ("DPLL(T) random CNFs vs cvc5",     [sys.executable, "validate_dpllt_random.py"]),

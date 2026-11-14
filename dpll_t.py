@@ -1,7 +1,7 @@
 from term import TermBuilder
 from datatype_term import DatatypeTermBuilder
 from pysat.solvers import Glucose3
-
+from combination_solvers import make_combined
 
 class EUFTheory:
     def __init__(self, atom_map):

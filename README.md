@@ -8,5 +8,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt     # python-sat, cvc5, pytest
 
-To run demo:
+To run measure:
 python measure.py --budget 30 --out measurements_file.csv
+
+To run demo: python3 demo.py

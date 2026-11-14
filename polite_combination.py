@@ -1,3 +1,28 @@
+def term_vars(t, out):
+    s, ch = t
+    if not ch and s != "nil":
+        out.add(s)
+    for c in ch:
+        term_vars(c, out)
+
+
+def literal_vars(lits):
+    out = set()
+    for a, b, _ in lits:
+        term_vars(a, out)
+        term_vars(b, out)
+    return out
+
+
+def elem_vars(lits, var_sorts):
+    return {x for x in literal_vars(lits) if var_sorts.get(x) == "elem"}
+
+
+def vsets(inst):
+    """(V_geral, V_restrito) segundo o Teorema 3 e o Corolario 2, com wit(phi2) = phi2."""
+    Vg = elem_vars(inst["phi2"], inst["var_sorts"])
+    Vr = Vg & elem_vars(inst["phi1"], inst["var_sorts"])
+    return Vg, Vr
 
 class PoliteCombination:
 
@@ -68,39 +93,67 @@ class PoliteCombination:
         V_restricted,
         mode,
         euf_solver,
-        adt_solver
+        adt_solver,
+        stats=None,
     ):
-        
+        phi2 = list(phi2)
+        V_general = set(V_general)
+        V_restricted = set(V_restricted)
+
+        # If phi2 has no element variable, introduce an identity witness.
+        # The witness belongs to the general arrangement, but not to the
+        # restricted arrangement because it does not occur in phi1.
         if not V_general:
-            raise ValueError(
-                "phi2 must contain at least one elem variable. "
-                "The identity witness requires an existing elem variable."
-            )
+            used_names = set()
+
+            def collect_variables(term):
+                symbol, children = term
+                if not children and symbol != "nil":
+                    used_names.add(symbol)
+                for child in children:
+                    collect_variables(child)
+
+            for t1, t2, _ in phi1 + phi2:
+                collect_variables(t1)
+                collect_variables(t2)
+
+            witness_name = "_polite_witness"
+            suffix = 0
+            while witness_name in used_names:
+                suffix += 1
+                witness_name = f"_polite_witness{suffix}"
+
+            witness = (witness_name, ())
+            phi2.append((witness, witness, True))
+            V_general.add(witness_name)
 
         if mode == "general":
-            V = V_general
+            variables = V_general
         elif mode == "restricted":
-            V = V_restricted
+            variables = V_restricted
         else:
-            raise ValueError(
-                "Mode must be 'general' or 'restricted'"
-            )
+            raise ValueError("Mode must be 'general' or 'restricted'")
 
         arrangements_tested = 0
         euf_calls = 0
         adt_calls = 0
 
-        for partition in self.partitions(sorted(V)):
-
+        for partition in self.partitions(sorted(variables)):
             delta = self.arrangement(partition)
-            arrangements_tested += 1
 
+            arrangements_tested += 1
             euf_calls += 1
+
+            if stats is not None:
+                stats["arrangements_tested"] += 1
+                stats["euf_calls"] += 1
 
             if not euf_solver(phi1, delta):
                 continue
 
             adt_calls += 1
+            if stats is not None:
+                stats["adt_calls"] += 1
 
             if not adt_solver(phi2, delta):
                 continue
@@ -109,12 +162,12 @@ class PoliteCombination:
                 "result": "SAT",
                 "arrangements_tested": arrangements_tested,
                 "euf_calls": euf_calls,
-                "adt_calls": adt_calls
+                "adt_calls": adt_calls,
             }
 
         return {
             "result": "UNSAT",
             "arrangements_tested": arrangements_tested,
             "euf_calls": euf_calls,
-            "adt_calls": adt_calls
+            "adt_calls": adt_calls,
         }
