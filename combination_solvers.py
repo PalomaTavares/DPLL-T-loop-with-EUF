@@ -1,3 +1,4 @@
+from purification import Purification
 from term import TermBuilder
 from datatype_term import DatatypeTermBuilder
 from polite_combination import PoliteCombination
@@ -108,6 +109,13 @@ def adt_solver(phi2, delta):
         return False
 
     return True
+
+def solve(literals, var_sorts, mode):
+    purification = Purification()
+
+    purified = purification.purify(literals, var_sorts)
+
+    return run_instance(purified, mode)
 
 def run_instance(inst, mode):
     Vg, Vr = vsets(inst)
