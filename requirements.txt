@@ -1,3 +1,4 @@
 python-sat
 cvc5
 pytest
+matplotlib

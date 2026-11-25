@@ -1,6 +1,7 @@
 import argparse, csv, platform, sys, time
-from bench import make_instance, vsets, bell
+from bench import make_instance, bell
 from combination_solvers import run_instance
+from polite_combination import vsets
 
 def timed(inst, mode, reps):
     best = None
