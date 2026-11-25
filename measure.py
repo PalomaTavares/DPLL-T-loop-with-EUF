@@ -34,12 +34,14 @@ def main():
                 est = bell(len(V)) * per_arr
                 if est > a.budget:
                     print(f"k={k} n={n} {mode:10s} |V|={len(V):2d}  PULADO (estimado {est:.0f}s > {a.budget:.0f}s)")
+                    rows.append(dict(k=k, n=n, mode=mode, V=len(V), bell=bell(len(V)), arrangements="",
+                                     euf_calls="", adt_calls="", seconds="", reps="", skipped=1))
                     continue
                 reps = a.reps if est < 5 else 1
                 out, best = timed(inst, mode, reps)
-                rows.append(dict(k=k, n=n, mode=mode, V=len(V), arrangements=out["arrangements_tested"],
+                rows.append(dict(k=k, n=n, mode=mode, V=len(V), bell=bell(len(V)), arrangements=out["arrangements_tested"],
                                  euf_calls=out["euf_calls"], adt_calls=out["adt_calls"],
-                                 seconds=round(best, 4), reps=reps))
+                                 seconds=round(best, 4), reps=reps, skipped=0))
                 print(f"k={k} n={n} {mode:10s} |V|={len(V):2d}  arr={out['arrangements_tested']:7d}  "
                       f"euf={out['euf_calls']:7d} adt={out['adt_calls']:7d}  {best:8.3f}s")
     with open(a.out, "w", newline="") as fh:
@@ -49,4 +51,4 @@ def main():
  
 if __name__ == "__main__":
     main()
- 
+

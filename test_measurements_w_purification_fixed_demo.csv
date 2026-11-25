@@ -1,4 +1,4 @@
-k,n,mode,V,arrangements,euf_calls,adt_calls,seconds,reps
+K - shared group,N - shared var,mode,V - size of arrengement subset,Arrangements tested,euf_calls,adt_calls,seconds,reps
 1,0,restricted,2,2,2,1,0.0001,3
 1,0,general,2,2,2,1,0.0001,3
 1,2,restricted,2,2,2,1,0.0001,3

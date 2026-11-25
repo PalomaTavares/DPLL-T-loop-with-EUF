@@ -1,6 +1,6 @@
 import cvc5
 
-from polite_combination import elem_vars, literal_vars, term_vars, vsets
+from polite_combination import vsets
 
 
 def v(n):             return (n, ())
