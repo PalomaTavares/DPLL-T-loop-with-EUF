@@ -11,6 +11,7 @@ from smtsolver.purification import Purification
 
 
 def run(inst, mode):
+    """Solve one instance in one mode and return counters, result, and runtime."""
     stats = {"arrangements_tested": 0, "euf_calls": 0, "adt_calls": 0}
     t0 = time.perf_counter()
     out = solve(inst["literals"], inst["var_sorts"], mode, stats=stats)

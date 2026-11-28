@@ -1,17 +1,37 @@
-# TP de SMT Solving: o custo da politeness para tipos de dados algébricos
+# The Cost of Politeness for Algebraic Datatypes
 
-DPLL(T) próprio para EUF mais uma teoria mínima de listas (`nil`/`cons`), com dois
-back-ends de combinação polida sobre a mesma infraestrutura:
+A DPLL(T) solver for EUF plus a minimal list theory (`nil`/`cons`), written for the
+DCC831 SMT Solving course project. It has two polite-combination back-ends built on the
+same infrastructure, so that the comparison isolates the combination strategy.
 
-- `general`: arranjos sobre todas as variáveis de elemento de wit(φ2) (Teorema 3 de Jovanović e Barrett).
-- `restricted`: arranjos só sobre as variáveis compartilhadas com φ1 (Corolário 2 de Sheng et al.).
+| Back-end | Name in the proposal | Arrangements over |
+|---|---|---|
+| `general` | naive polite combination | all element variables of wit(φ2) (Theorem 3, Jovanović and Barrett) |
+| `restricted` | exploiting stable infiniteness of EUF | only the element variables shared with φ1 (Corollary 2, Sheng et al.) |
 
-O projeto mede quanto custa a diferença entre os dois (número de arranjos, que é o número de Bell,
-chamadas às teorias e tempo). Não propõe uma otimização nova.
+The restriction itself is due to Sheng et al. This project implements both back-ends from
+scratch and measures what the difference costs.
+
+**Research question.** What does polite combination cost compared to restricting arrangements to the
+shared variables, where does that cost come from, and does the gain hold uniformly or only as the fraction
+of non-shared variables grows? The cost is measured as the number of arrangements (a Bell number), the
+number of theory calls and the runtime. A negative or mixed result is a valid outcome.
+
+## What is implemented and what is imported
+
+| Component | Origin |
+|---|---|
+| Propositional engine (Glucose3 through PySAT), used in `smtsolver/dpllt.py` | imported |
+| Lazy (offline) DPLL(T) loop: SAT model, theory check, blocking clause | implemented here |
+| EUF: congruence closure over a hash-consed term graph | implemented here |
+| List theory: injectivity of `cons`, constructor clash, cycle detection | implemented here |
+| Purification of mixed literals into φ1 and φ2 | implemented here |
+| Polite combination, both back-ends, and the instrumentation | implemented here |
+| cvc5 | oracle and reference timing only; **the solver does not import it** |
 
 ## Setup
 
-Python 3.12 (testado em 3.12.3, Linux).
+Linux, Python 3.12 (tested with 3.12.3).
 
 ```bash
 python3 -m venv .venv
@@ -19,42 +39,85 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Dependências
+Pinned dependencies (`requirements.txt`):
 
-| Pacote | Uso | Onde |
+| Package | Version | Use |
 |---|---|---|
-| `python-sat` (Glucose3) | motor SAT do laço DPLL(T) | `smtsolver/dpllt.py` |
-| `cvc5` | oráculo de correção e tempo de referência; **não é usado pelo solver** | `benchmarks/oracle.py`, `tests/`, `validation/` |
-| `pytest` | testes | `tests/` |
-| `matplotlib` | gráficos | `experiments/plot_fraction.py` |
+| `python-sat` | 1.9.dev25 | SAT engine of the DPLL(T) loop |
+| `cvc5` | 1.4.2 | oracle for correctness and reference timing |
+| `pytest` | 9.2.0 | tests |
+| `matplotlib` | 3.11.2 | charts |
 
-Teorias, purificação, combinação polida e instrumentação são implementação própria.
+## Repository layout
 
-## Arquitetura
+- `smtsolver/`: the solver. It does not import `benchmarks`, `experiments`, `tests` or `validation`, and does not import cvc5.
+  - `terms.py`: term graph with congruence closure (`TermBuilder`) and its datatype extension (`DatatypeTermBuilder`: injectivity, clash and cycle checks).
+  - `congruence.py`: union-find (rank and path compression) used by the congruence closure.
+  - `abstraction.py`: `AtomMap`, the map between equality atoms and Boolean variables.
+  - `dpllt.py`: theory classes (`EUFTheory`, `DataTypeTheory`) and the `DPLLT` loop on top of Glucose3.
+  - `purification.py`: splits a mixed conjunction into φ1 (EUF) and φ2 (lists); only compound heads of `cons` are abstracted, each into a fresh shared variable `_pN`.
+  - `polite.py`: variable sets (`vsets`), enumeration of arrangements and the polite combination loop (`check_polite`).
+  - `combination.py`: the two theory checkers (`euf_solver`, `adt_solver`), the entry points `solve` (purifies, then combines) and `run_instance` (input already purified), and `make_combined`, which plugs the combination into the DPLL(T) loop as a theory.
+- `benchmarks/`: instance families (`families.py`), the cvc5 oracle (`oracle.py`) and Bell numbers (`bell.py`).
+- `experiments/`: scripts that produce the tables and charts.
+- `validation/`: validations against cvc5, outside pytest.
+- `tests/`: pytest suite.
+- `data/`: raw data (CSV) and charts behind the tables and plots of the report.
+- `smt2/`: an SMT-LIB example.
 
-- `smtsolver/`: o solver. Não importa `benchmarks`, `experiments`, `tests` nem `validation`, e não importa o cvc5.
-- `benchmarks/`: famílias de instâncias (`families.py`), oráculo cvc5 (`oracle.py`) e números de Bell (`bell.py`).
-- `experiments/`: scripts de medição, tabelas e gráficos.
-- `validation/`: validações independentes contra o cvc5.
-- `tests/`: suíte pytest.
-- `data/`: dados brutos e gráficos gerados.
-- `smt2/`: exemplo SMT-LIB.
+## Benchmarks
 
-## Como rodar
+All instances are generated by `benchmarks/families.py`; running the scripts below reconstructs the
+benchmark set exactly. No SMT-LIB benchmark files are used.
 
-Todos os comandos partem da raiz do repositório, com o ambiente virtual ativo.
+- **Pure family**, `make_instance(n, unsat, k_shared)`: `k` shared groups and `n` non-shared variables,
+  hence |Vg| = 2k + n and |Vr| = 2k. The UNSAT variant forces the loop to visit every arrangement.
+- **Mixed family**, `make_mixed_instance(k, n, fdepth, ldepth, unsat)`: terms such as `cons(f(x), nil)`,
+  so that purification itself creates the shared variables. `fdepth` is the nesting of `f` inside each
+  term and `ldepth` is the number of `cons` cells per list. Because purification abstracts the whole
+  head of each `cons`, |Vr| = 2·k·ldepth and does not depend on `fdepth` (checked in `tests/test_mixed.py`).
 
-### Verificar a correção
+The families are constructed. In them the non-shared variables never take part in the conflict, which is the
+best case for the `restricted` back-end, so the gains reported here are an upper end and not a typical value.
+
+## Scope and limitations
+
+- Theories: EUF (uninterpreted symbols of any arity; the families use one unary `f`) and one list sort over an
+  uninterpreted element sort, with constructors `nil` and `cons` only (no selectors). Trees, arithmetic and several
+  datatypes are out of scope.
+- The DPLL(T) loop is lazy: each theory conflict adds the negation of all asserted literals, with no minimization.
+- SMT-LIB instances (QF_UFDT) were not used.
+- The prototype is written in Python, so absolute times are not comparable with cvc5; the cvc5 time in the data
+  is a reference point only.
+- For UNSAT instances the number of arrangements is exactly the Bell number of |V|; for SAT instances the loop
+  stops at the first consistent arrangement, so the Bell number is only an upper bound.
+- Wall-clock times vary by about 30% between runs and depend on the machine; arrangement counts do not.
+
+## Correctness
+
+Every answer is cross-checked against cvc5, used only as an oracle. This is empirical validation, not a proof.
+
+- `tests/test_combination.py`: pure family, both back-ends, against cvc5; for UNSAT instances, arrangements tested = Bell(|V|).
+- `tests/test_solve.py`: `solve` (with purification) against cvc5 and against `run_instance`.
+- `tests/test_mixed.py`: mixed family, both back-ends; cvc5 receives the original, unpurified formula.
+- `tests/test_combined_theory.py`: the combination inside the DPLL(T) loop, hand-made and 300 random mixed CNFs per back-end, against cvc5.
+- `tests/test_term.py`, `test_delta.py`, `test_dpllt.py`, `test_solvers.py`, `test_polite_combination.py`, `test_purification.py`: unit tests.
+- `validation/against_cvc5.py`, `validation/datatypes_cvc5.py`, `validation/dpllt_random.py`: EUF examples,
+  9 hand-written datatype cases plus 500 random formulas, and 500 random CNFs (fixed seed 0).
+
+## How to run
+
+All commands run from the repository root with the virtual environment active.
 
 ```bash
-python -m pytest -q                   # 255 testes, cerca de 1 min
+python -m pytest -q                   # 255 tests, about 1 minute
 python -m validation.against_cvc5
 python -m validation.datatypes_cvc5
 python -m validation.dpllt_random
-python -m experiments.demo            # roda tudo acima e mostra uma instância nos dois modos
+python -m experiments.demo            # runs the checks above and one instance in both modes
 ```
 
-### Reproduzir os resultados
+### Reproduce the results
 
 ```bash
 python -m experiments.analytic_table
@@ -63,12 +126,18 @@ python -m experiments.bell_table --ks 1 2 3 --ns 0 1 2 3 4 --out data/bell_table
 python -m experiments.plot_fraction data/bell_table.csv data/fraction.png
 ```
 
-| Comando | Produz | Duração aproximada |
+| Command | Produces | Duration |
 |---|---|---|
-| `analytic_table` | Bell(Vg), Bell(Vr) e razão, com o veredito do cvc5 | segundos |
-| `measure` | `data/measurements_run5.csv`: arranjos, chamadas, tempo e tempo do cvc5 por configuração | 3 a 5 min |
-| `bell_table` | `data/bell_table.csv`: Bell esperado contra arranjos testados, nos dois modos | 2 a 3 min |
-| `plot_fraction` | `data/fraction.png`: ganho em função de \|Vr\|/\|Vg\| | segundos |
+| `analytic_table` | Bell(\|Vg\|), Bell(\|Vr\|), their ratio and the cvc5 verdict | seconds |
+| `measure` | `data/measurements_run5.csv`: arrangements, calls, runtime and cvc5 runtime per configuration | a few minutes |
+| `bell_table` | `data/bell_table.csv`: expected Bell number versus arrangements tested, both back-ends | a few minutes |
+| `plot_fraction` | `data/fraction.png`: gain as a function of \|Vr\|/\|Vg\| | seconds |
 
-Configurações cuja estimativa passa do orçamento (`--budget`, 120 s por padrão) são puladas e
-registradas no CSV com `skipped=1`. Os tempos dependem da máquina; o número de arranjos não.
+Configurations whose estimated cost exceeds the budget (`--budget`, 120 s by default) are skipped and recorded
+in the CSV with `skipped=1`. The estimate is calibrated on a small instance and underestimates the larger ones.
+
+## Main result
+
+On the pure family with k = 3 and n = 4 (|Vg| = 10, |Vr| = 6), the `general` back-end tests 115975 arrangements
+and the `restricted` back-end 203; on the machine used (Python 3.12.3, Linux) this took about 79 s against
+0.09 s. When every element variable is shared (n = 0) the two back-ends coincide. See `data/` for all rows.

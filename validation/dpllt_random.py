@@ -12,12 +12,19 @@ from smtsolver.abstraction import AtomMap
 from smtsolver.dpllt import DPLLT, EUFTheory, DataTypeTheory
 
 VARS = ["a", "b", "c", "d"]
-def var(n): return (n, ())
+def var(n):
+    """Create a variable term named ``n``."""
+    return (n, ())
 NIL = ("nil", ())
-def cons(h, t): return ("cons", (h, t))
-def f(x): return ("f", (x,))
+def cons(h, t):
+    """Create a ``cons(h, t)`` term."""
+    return ("cons", (h, t))
+def f(x):
+    """Create an ``f(x)`` term."""
+    return ("f", (x,))
 
 def rand_term(rng, depth, dt):
+    """Generate a random term for EUF or algebraic-datatype validation."""
     if depth == 0 or rng.random() < 0.3:
         return NIL if (dt and rng.random() < 0.2) else var(rng.choice(VARS))
     if dt and rng.random() < 0.6:
@@ -25,6 +32,7 @@ def rand_term(rng, depth, dt):
     return f(rand_term(rng, depth-1, dt))
 
 def rand_cnf(rng, dt):
+    """Create random equality atoms and a random CNF clause set."""
     am = AtomMap()
     atoms = []
     for _ in range(rng.randint(3, 7)):
@@ -39,10 +47,12 @@ def rand_cnf(rng, dt):
     return am, clauses
 
 def tsmt(t):
+    """Serialize a tuple term as SMT-LIB syntax."""
     s, ch = t
     return s if not ch else f"({s} {' '.join(tsmt(c) for c in ch)})"
 
 def collect(t, consts, funcs, dt):
+    """Collect declarations needed for an EUF or datatype term."""
     s, ch = t
     if dt and s in ("cons", "nil"): pass
     elif not ch: consts.add(s)
@@ -50,6 +60,7 @@ def collect(t, consts, funcs, dt):
     for c in ch: collect(c, consts, funcs, dt)
 
 def to_smt2(am, clauses, dt):
+    """Encode random atom clauses as a complete SMT-LIB2 formula."""
     consts, funcs, text = set(), set(), {}
     used = {abs(l) for c in clauses for l in c}
     for vid in used:
@@ -69,6 +80,7 @@ def to_smt2(am, clauses, dt):
     return "\n".join(out)
 
 def cvc5_sat(smt2):
+    """Invoke cvc5 on random formula text and return whether it is SAT."""
     slv = cvc5.Solver(); p = cvc5.InputParser(slv)
     p.setStringInput(cvc5.InputLanguage.SMT_LIB_2_6, smt2, "gen")
     sm = p.getSymbolManager(); res = None
@@ -81,6 +93,7 @@ def cvc5_sat(smt2):
     return res == "sat"
 
 def main():
+    """Generate random CNFs and compare DPLL(T) verdicts with cvc5."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--theory", choices=["euf", "datatype"], default="euf")
     ap.add_argument("--n", type=int, default=500)
@@ -101,9 +114,9 @@ def main():
         if m != c:
             bad += 1
             print(f"[MISMATCH] #{i}: mine={'sat' if m else 'unsat'} cvc5={'sat' if c else 'unsat'}\n{smt2}\n")
-            if bad >= 5: print("parando."); break
-    print(f"teoria={a.theory} n={a.n} seed={a.seed}: cvc5 sat={cnt['sat']} unsat={cnt['unsat']}")
-    print("RESULTADO:", "tudo de acordo" if bad == 0 else f"{bad} problema(s)")
+            if bad >= 5: print("Stopping."); break
+    print(f"theory={a.theory} n={a.n} seed={a.seed}: cvc5 sat={cnt['sat']} unsat={cnt['unsat']}")
+    print("RESULT:", "everything agrees" if bad == 0 else f"{bad} problem(s)")
     raise SystemExit(1 if bad else 0)
 
 if __name__ == "__main__":

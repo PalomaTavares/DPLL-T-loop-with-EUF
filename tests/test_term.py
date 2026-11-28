@@ -80,8 +80,8 @@ def test_congruence_closure_after_rank_1_union_regression():
     fc = builder.resolve(make_term("f", make_term("c")))
 
     builder.union(b.id, c.id)
-    assert builder.dsu.rank[builder.dsu.find(b.id)] == 1   # classe {b,c} tem rank 1
-    assert builder.dsu.rank[builder.dsu.find(a.id)] == 0   # a continua sozinho
+    assert builder.dsu.rank[builder.dsu.find(b.id)] == 1   # class {b,c} has rank 1
+    assert builder.dsu.rank[builder.dsu.find(a.id)] == 0   # a remains separate
     builder.union(a.id, b.id)
     builder.propagate_congruence()
 

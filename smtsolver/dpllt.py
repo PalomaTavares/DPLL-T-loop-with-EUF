@@ -3,6 +3,12 @@ from pysat.solvers import Glucose3
 from .combination import make_combined
 
 class EUFTheory:
+    """Incremental theory checker for equalities and disequalities in EUF.
+
+    Asserted literals update one congruence-closure term builder. ``check``
+    propagates congruence and rejects assignments that imply a disequality.
+    """
+
     def __init__(self, atom_map):
         self.atom_map = atom_map
         self.tb = TermBuilder()
@@ -10,6 +16,7 @@ class EUFTheory:
         self.disequalities = []
 
     def assert_literal(self, lit):
+        """Apply one positive or negative equality atom to the EUF builder."""
         vid = abs(lit)
         if vid not in self.atom_map:
             return
@@ -26,6 +33,7 @@ class EUFTheory:
             self.disequalities.append((t1, t2))
 
     def check(self):
+        """Return consistency and the asserted literals for a conflict."""
         self.tb.propagate_congruence()
 
         for t1, t2 in self.disequalities:
@@ -38,6 +46,12 @@ class EUFTheory:
 
 
 class DataTypeTheory:
+    """Incremental theory checker for the minimal ``cons``/``nil`` datatype.
+
+    It combines congruence closure with constructor injectivity, clashes,
+    and occurs-check cycles.
+    """
+
     def __init__(self, atom_map):
         self.atom_map = atom_map
         self.tb = DatatypeTermBuilder({"cons", "nil"})
@@ -45,6 +59,7 @@ class DataTypeTheory:
         self.disequalities = []
 
     def assert_literal(self, lit):
+        """Apply one equality atom to the datatype congruence builder."""
         vid = abs(lit)
         if vid not in self.atom_map:
             return
@@ -78,6 +93,12 @@ DatatypeTheory = DataTypeTheory
 
 
 class DPLLT:
+    """Run a SAT DPLL loop with lazy theory-consistency checking.
+
+    Unsatisfiable theory models trigger conflict clauses, while accepted
+    models contain the theory atoms selected by the SAT solver.
+    """
+
     def __init__(self, atom_map, theory_class=None, theory_cls=None):
         self.atom_map = atom_map
         if theory_class is None:
@@ -87,6 +108,10 @@ class DPLLT:
         self.theory_class = theory_class
 
     def solve(self, clauses, num_vars=None):
+        """Search SAT models and reject models inconsistent with the theory.
+
+        Unsatisfiable theory assignments are learned as conflict clauses.
+        """
         solver = Glucose3()
         for clause in clauses:
             solver.add_clause(clause)

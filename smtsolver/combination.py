@@ -4,6 +4,12 @@ from .polite import PoliteCombination, vsets
 
 
 def euf_solver(phi1, delta):
+    """Check whether EUF and the supplied arrangement are consistent.
+
+    ``delta`` contains arrangement equalities and disequalities. Positive
+    literals are merged, negative literals are checked after congruence closure,
+    and all delta constraints must remain consistent.
+    """
     builder = TermBuilder()
 
     # resolving all literals
@@ -55,10 +61,15 @@ def euf_solver(phi1, delta):
     return True
 
 def adt_solver(phi2, delta):
+    """Check whether list/datatype literals and an arrangement are consistent.
+
+    The check includes datatype constructor clashes, cycles, injectivity, literal
+    disequalities, and disequalities introduced by the arrangement.
+    """
     builder = DatatypeTermBuilder({"cons", "nil"})
     resolved_literals = []
     
-    #prosseing literals from datatypes
+    # Process literals from datatypes
     for t1, t2, positive in phi2:
         n1 = builder.resolve(t1)
         n2 = builder.resolve(t2)
@@ -109,12 +120,18 @@ def adt_solver(phi2, delta):
     return True
 
 def solve(literals, var_sorts, mode,stats=None):
+    """Purify mixed literals and solve the resulting theory combination.
+
+    ``mode`` selects general or restricted arrangement enumeration, while
+    ``stats`` optionally receives arrangement and theory-call counters.
+    """
     purification = Purification()
     purified = purification.purify(literals, var_sorts)
 
     return run_instance(purified, mode, stats=stats)
 
 def run_instance(inst, mode, stats=None):
+    """Compute interface variable sets and run polite combination on an instance."""
     Vg, Vr = vsets(inst)
 
     solver = PoliteCombination()
@@ -132,6 +149,11 @@ def run_instance(inst, mode, stats=None):
 
 
 def make_combined(var_sorts, mode, stats):
+    """Create a theory class that checks all asserted atoms with this combination.
+
+    The returned class adapts asserted literal triples to ``solve`` and reports
+    the original atom literals as a conflict when the combined theories reject a branch.
+    """
     if mode not in ("general", "restricted"):
         raise ValueError("Mode must be 'general' or 'restricted'")
 
@@ -140,12 +162,15 @@ def make_combined(var_sorts, mode, stats):
     stats.setdefault("adt_calls", 0)
 
     class CombinedTheory:
+        """Adapt DPLL(T) atom assertions to the combined theory solver."""
+        
         def __init__(self, atom_map):
             self.atom_map = atom_map
             self.asserted_literals = []
             self.asserted_atom_literals = []
 
         def assert_literal(self, lit):
+            """Record a positive or negative equality atom selected by DPLL(T)."""
             vid = abs(lit)
 
             if vid not in self.atom_map:
@@ -157,6 +182,7 @@ def make_combined(var_sorts, mode, stats):
             self.asserted_atom_literals.append(lit)
 
         def check(self):
+            """Run purification and polite combination on the asserted atoms."""
             result = solve(
                 self.asserted_literals,
                 var_sorts,

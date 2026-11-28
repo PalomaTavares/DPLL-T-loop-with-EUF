@@ -5,6 +5,7 @@ from smtsolver.polite import vsets
 
 
 def main():
+    """Print analytical Bell-number comparisons for UNSAT and SAT instances."""
     print("Familia UNSAT: arranjos que cada back-end precisa enumerar (analitico = Bell) e veredito do cvc5")
     print(f"{'k':>2} {'n':>2} {'|Vg|':>5} {'|Vr|':>5} {'Bell(Vg)':>12} {'Bell(Vr)':>10} {'razao':>9}  cvc5(unsat) cvc5(sat)")
     for k in (1, 2, 3, 4):

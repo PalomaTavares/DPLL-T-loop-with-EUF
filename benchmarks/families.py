@@ -1,12 +1,23 @@
+"""Create a parameterized mixed EUF/list benchmark instance.
+
+    ``k`` sets the number of repeated groups, ``n`` adds nonshared list chains,
+    ``fdepth`` controls nested ``f`` applications, and ``ldepth`` controls
+    the number of list cells. ``unsat`` selects the intended conflict variant.
+    """
+
+
 def v(n):
+    """Create a variable term named ``n``."""
     return (n, ())
 
 
 def cons(h, t):
+    """Create a list ``cons`` application from head ``h`` and tail ``t``."""
     return ("cons", (h, t))
 
 
 def f(x):
+    """Create the unary EUF application ``f(x)``."""
     return ("f", (x,))
 
 
@@ -14,6 +25,7 @@ NIL = ("nil", ())
 
 
 def fpow(t, d):
+    """Apply the unary function ``f`` exactly ``d`` times to ``t``."""
     for _ in range(d):
         t = f(t)
     return t
@@ -46,6 +58,11 @@ def make_mixed_instance(k, n, fdepth, ldepth, unsat=True):
 
 
 def make_instance(n_nonshared, unsat=True, k_shared=1):
+    """Create the standard instance with shared and nonshared variables.
+
+    ``k_shared`` repeats shared group constraints, while ``n_nonshared`` adds
+    list variables that occur only in the datatype formula.
+    """
     var_sorts = {"x": "elem", "w": "elem", "m": "list"}
     phi2 = [(v("m"), cons(v("x"), NIL), True),
             (v("m"), cons(v("w"), NIL), True)]

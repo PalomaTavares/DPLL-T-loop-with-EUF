@@ -1,1 +1,1 @@
-"""Geradores, oráculos e utilidades de benchmark."""
+"""Benchmark generators, oracles, and utilities."""

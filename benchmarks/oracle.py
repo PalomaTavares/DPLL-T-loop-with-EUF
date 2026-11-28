@@ -2,17 +2,20 @@ import cvc5
 
 
 def _smt(term):
+    """Serialize one tuple term as an SMT-LIB S-expression."""
     symbol, children = term
     return symbol if not children else f"({symbol} {' '.join(_smt(child) for child in children)})"
 
 
 def lit(literal):
+    """Serialize a positive equality or negative disequality literal."""
     left, right, positive = literal
     equation = f"(= {_smt(left)} {_smt(right)})"
     return equation if positive else f"(not {equation})"
 
 
 def to_smt2(instance):
+    """Encode a benchmark instance as a complete SMT-LIB2 formula."""
     sort = {"elem": "E", "list": "L"}
     output = ["(set-logic ALL)", "(declare-sort E 0)",
               "(declare-datatypes ((L 0)) (((nil) (cons (hd E) (tl L)))))",
@@ -26,6 +29,7 @@ def to_smt2(instance):
 
 
 def cvc5_sat(instance):
+    """Run cvc5 on an instance and return whether its result is SAT."""
     solver = cvc5.Solver()
     parser = cvc5.InputParser(solver)
     parser.setStringInput(cvc5.InputLanguage.SMT_LIB_2_6, to_smt2(instance), "instance")

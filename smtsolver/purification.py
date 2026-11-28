@@ -1,6 +1,16 @@
 class Purification:
+    """Separate EUF literals from list-theory literals.
+
+    Compound element terms inside ``cons`` heads are replaced by fresh element
+    variables and positive EUF definitions are placed in ``phi1``.
+    """
 
     def purify(self, literals, var_sorts):
+        """Return ``{phi1, phi2, var_sorts}`` for the polite-combination phases.
+
+        ``phi1`` contains EUF formulas and purification definitions; ``phi2``
+        contains list formulas; ``var_sorts`` includes freshly introduced names.
+        """
         phi1 = []
         phi2 = []
 
@@ -11,9 +21,11 @@ class Purification:
         var_sorts = dict(var_sorts)
 
         def has_children(term):
+            """Return whether ``term`` is a compound application rather than a leaf."""
             return bool(term[1])
 
         def is_list_term(term):
+            """Return whether ``term`` belongs to the list datatype theory."""
             symbol, children = term
 
             if symbol in ("cons", "nil"):
@@ -25,6 +37,7 @@ class Purification:
             return False
 
         def purify_list_term(term):
+            """Recursively isolate compound list heads behind fresh element variables."""
             nonlocal next_id
 
             symbol, children = term

@@ -1,3 +1,5 @@
+"""Measure solver runtime and theory-call statistics across benchmark configurations."""
+
 import argparse, csv, platform, sys, time
 from benchmarks.families import make_instance
 from benchmarks.oracle import cvc5_sat
@@ -8,6 +10,7 @@ from smtsolver.purification import Purification
 
 
 def timed(inst, mode, reps):
+    """Run an instance repeatedly and return counters plus minimum runtime."""
     best = None
     stats = None
     for _ in range(reps):
@@ -20,6 +23,7 @@ def timed(inst, mode, reps):
 
 
 def cvc5_seconds(inst, reps=3):
+    """Run cvc5 repeatedly and return the minimum wall-clock runtime."""
     best = None
     for _ in range(reps):
         t0 = time.perf_counter()
@@ -31,16 +35,16 @@ def cvc5_seconds(inst, reps=3):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--budget", type=float, default=120.0, help="segundos maximos estimados por configuracao")
+    ap.add_argument("--budget", type=float, default=120.0, help="maximum estimated seconds per configuration")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--out", default="data/measurements.csv")
     a = ap.parse_args()
  
-    # calibracao: custo medio por arranjo numa instancia media
+    # Calibration: average cost per arrangement for a representative instance
     cal = make_instance(3, unsat=True, k_shared=1)
     out, dt = timed(cal, "general", 1)
     per_arr = dt / out["arrangements_tested"]
-    print(f"calibracao: {per_arr*1e3:.3f} ms por arranjo ({out['arrangements_tested']} arranjos em {dt:.2f}s)")
+    print(f"calibration: {per_arr*1e3:.3f} ms per arrangement ({out['arrangements_tested']} arrangements in {dt:.2f}s)")
  
     rows = []
     for k in (1, 2, 3):

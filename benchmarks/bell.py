@@ -1,4 +1,5 @@
 def bell(n):
+    """Return Bell number ``B(n)`` using a row of Bell's triangle."""
     row = [1]
     for _ in range(n):
         next_row = [row[-1]]

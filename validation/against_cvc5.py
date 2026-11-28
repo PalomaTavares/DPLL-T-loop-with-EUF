@@ -16,6 +16,7 @@ from smtsolver.abstraction import AtomMap
 
 
 def _term_to_smt2(term):
+    """Serialize a tuple term as an SMT-LIB2 S-expression."""
     symbol, children = term
     if not children:
         return symbol
@@ -23,6 +24,7 @@ def _term_to_smt2(term):
 
 
 def _collect_symbols(term, consts, funcs):
+    """Collect declared constants and function symbols in a tuple term."""
     symbol, children = term
     arity = len(children)
     if arity == 0:
@@ -148,4 +150,4 @@ if __name__ == "__main__":
     cross_validate("consistent", [[p1], [p3]], am3, num_vars=2)
 
     print()
-    print("todas as formulas testadas concordam com o cvc5")
+    print("all tested formulas agree with cvc5")

@@ -1,4 +1,5 @@
 def term_vars(t, out):
+    """Collect all non-``nil`` leaf symbols in a term into ``out``."""
     s, ch = t
     if not ch and s != "nil":
         out.add(s)
@@ -7,6 +8,7 @@ def term_vars(t, out):
 
 
 def literal_vars(lits):
+    """Collect all variable leaves appearing on either side of a literal set."""
     out = set()
     for a, b, _ in lits:
         term_vars(a, out)
@@ -15,18 +17,26 @@ def literal_vars(lits):
 
 
 def elem_vars(lits, var_sorts):
+    """Return variables in ``lits`` whose sort is ``elem``."""
     return {x for x in literal_vars(lits) if var_sorts.get(x) == "elem"}
 
 
 def vsets(inst):
-    """(V_geral, V_restrito) segundo o Teorema 3 e o Corolario 2, com wit(phi2) = phi2."""
+    """(V_general, V_restricted) according to Theorem 3 and Corollary 2, with wit(phi2) = phi2."""
     Vg = elem_vars(inst["phi2"], inst["var_sorts"])
     Vr = Vg & elem_vars(inst["phi1"], inst["var_sorts"])
     return Vg, Vr
 
 class PoliteCombination:
+    """Enumerate variable partitions and test polite-combination arrangements.
+
+    Each partition represents an equality partition of shared element variables.
+    It becomes equalities within blocks and disequalities across blocks.
+    """
 
     def partitions(self, items):
+        """Yield every set partition of ``items`` as a list of blocks."""
+
         items = list(items)
 
         if not items:
@@ -52,6 +62,8 @@ class PoliteCombination:
             ]
 
     def arrangement(self, partition):
+        """Convert a variable partition into equality and disequality pairs."""
+
         equalities = []
         disequalities = []
 
@@ -84,6 +96,11 @@ class PoliteCombination:
         adt_solver,
         stats=None,
     ):
+        """Search arrangements until both component theories accept a branch.
+
+        The general mode uses all interface variables in ``phi2``; the restricted
+        mode uses only variables shared with ``phi1``.
+        """
         phi2 = list(phi2)
         V_general = set(V_general)
         V_restricted = set(V_restricted)
