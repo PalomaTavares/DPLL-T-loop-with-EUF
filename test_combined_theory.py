@@ -5,7 +5,7 @@ import cvc5
 from abstraction import AtomMap
 from dpll_t import DPLLT, make_combined
 from combination_solvers import solve
-from bench import _lit
+from bench import lit
 
 MODES = ["restricted", "general"]
 
@@ -40,7 +40,7 @@ def cvc5_cnf_sat(clauses):
            "(declare-fun f (E) E)"]
     out += [f"(declare-fun {n} () {sort[s]})" for n, s in sorted(SORTS.items())]
     for cl in clauses:
-        parts = [_lit(l) for l in cl]
+        parts = [lit(l) for l in cl]
         out.append("(assert " + (parts[0] if len(parts) == 1 else "(or " + " ".join(parts) + ")") + ")")
     out.append("(check-sat)")
     slv = cvc5.Solver()

@@ -1,5 +1,6 @@
 import pytest
-from bench import make_instance, cvc5_sat, vsets, bell
+from bench import make_instance, cvc5_sat, bell
+from polite_combination import vsets
 from combination_solvers import run_instance
 
 GRID = [(k, n) for k in (1, 2) for n in (0, 1, 2, 3)]

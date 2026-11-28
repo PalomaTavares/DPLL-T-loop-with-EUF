@@ -1,12 +1,42 @@
 import cvc5
 
-from polite_combination import vsets
-
 
 def v(n):             return (n, ())
 def cons(h, t):       return ("cons", (h, t))
 def f(x):             return ("f", (x,))
 NIL = ("nil", ())
+
+
+def fpow(t, d):
+    for _ in range(d):
+        t = f(t)
+    return t
+
+
+def make_mixed_instance(k, n, fdepth, ldepth, unsat=True):
+    """Mixed terms. fdepth: nesting of f; ldepth: cons cells per list."""
+    var_sorts, lits = {}, []
+    for g in range(1, k + 1):
+        xs = [f"x{g}_{i}" for i in range(1, ldepth + 1)]
+        ws = [f"w{g}_{i}" for i in range(1, ldepth + 1)]
+        for nm in xs + ws:
+            var_sorts[nm] = "elem"
+        var_sorts[f"m{g}"] = "list"
+        for side in (xs, ws):
+            t = NIL
+            for nm in reversed(side):
+                t = cons(fpow(v(nm), fdepth), t)
+            lits.append((v(f"m{g}"), t, True))
+        a = fpow(v(xs[0]), fdepth)
+        b = fpow(v(ws[0]), fdepth)
+        lits.append((a, b, (g != 1) or (not unsat)))
+    for i in range(1, n + 1):
+        var_sorts[f"y{i}"] = "elem"
+        var_sorts[f"a{i}"] = "list"
+    for i in range(1, n + 1):
+        nxt = v(f"a{i+1}") if i < n else NIL
+        lits.append((v(f"a{i}"), cons(v(f"y{i}"), nxt), True))
+    return {"literals": lits, "var_sorts": var_sorts}
 
 
 def make_instance(n_nonshared, unsat=True, k_shared=1):
@@ -30,7 +60,8 @@ def make_instance(n_nonshared, unsat=True, k_shared=1):
     for i in range(1, n_nonshared + 1):
         nxt = v(f"a{i+1}") if i < n_nonshared else NIL
         phi2.append((v(f"a{i}"), cons(v(f"y{i}"), nxt), True))
-    return {"phi1": phi1, "phi2": phi2, "var_sorts": var_sorts}
+    return {"phi1": phi1, "phi2": phi2, "var_sorts": var_sorts,
+            "literals": phi1 + phi2}
 
 
 def _smt(t):
@@ -38,7 +69,7 @@ def _smt(t):
     return s if not ch else f"({s} {' '.join(_smt(c) for c in ch)})"
 
 
-def _lit(l):
+def lit(l):
     a, b, pos = l
     e = f"(= {_smt(a)} {_smt(b)})"
     return e if pos else f"(not {e})"
@@ -50,7 +81,8 @@ def to_smt2(inst):
            "(declare-datatypes ((L 0)) (((nil) (cons (hd E) (tl L)))))",
            "(declare-fun f (E) E)"]
     out += [f"(declare-fun {n} () {sort[s]})" for n, s in sorted(inst["var_sorts"].items())]
-    out += [f"(assert {_lit(l)})" for l in inst["phi1"] + inst["phi2"]]
+    lits = inst.get("literals") or (inst["phi1"] + inst["phi2"])
+    out += [f"(assert {lit(l)})" for l in lits]
     out.append("(check-sat)")
     return "\n".join(out)
 

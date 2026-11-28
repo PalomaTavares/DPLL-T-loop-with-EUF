@@ -26,18 +26,6 @@ def vsets(inst):
 
 class PoliteCombination:
 
-    def get_variable_sets(self, phi1, wit_phi2):
-        vars_phi1 = set(phi1.elem_variables)
-        vars_wit_phi2 = set(wit_phi2.elem_variables)
-
-        # Theorem 3
-        V_general = vars_wit_phi2
-
-        # Corollary 2
-        V_restricted = vars_phi1 & vars_wit_phi2
-
-        return V_general, V_restricted
-
     def partitions(self, items):
         items = list(items)
 
