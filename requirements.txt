@@ -1,4 +1,4 @@
-python-sat
-cvc5
-pytest
-matplotlib
+python-sat==1.9.dev25
+cvc5==1.4.2
+pytest==9.2.0
+matplotlib==3.11.2
